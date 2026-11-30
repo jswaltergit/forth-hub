@@ -45,7 +45,7 @@ Then **Deployments** → latest → **Retry deployment** so they take effect.
 2. Namecheap → **Domain List** → forth.agency → **Manage** → **Advanced DNS** → **Add New Record**:
    - Type: `CNAME Record`
    - Host: `hub`
-   - Value: `forth-hub.pages.dev`
+   - Value: `forth-hub-aet.pages.dev` (the project's own address; `forth-hub.pages.dev` belongs to someone else)
    - TTL: Automatic
 3. Back in Cloudflare the domain turns **Active**, usually within a few minutes.
 
