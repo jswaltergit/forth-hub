@@ -14,7 +14,7 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "forth-hub"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "3bdf4018-25c7-48ef-88d8-a5f1de8f6af3"
 migrations_dir = "migrations"
 
 [vars]
