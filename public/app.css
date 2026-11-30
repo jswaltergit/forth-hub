@@ -128,3 +128,25 @@ button { cursor: pointer; }
 .btn-ghost + .btn-ghost, .sheet-status + .btn-ghost { margin-top: 10px; }
 
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 24px); transform: translateX(-50%); background: #000; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+
+/* Presentations list */
+.decks { min-height: 100vh; min-height: 100dvh; padding: calc(var(--safe-top) + 6px) 0 calc(var(--safe-bottom) + 32px); }
+.decks-top { padding: 0 12px; }
+.back { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0 8px; border: 0; background: none; color: var(--green); font-size: 16px; font-weight: 500; }
+.back svg { width: 22px; height: 22px; fill: none; stroke: var(--green); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.decks-head { padding: 8px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.decks-head h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+.new-deck { display: inline-flex; align-items: center; color: var(--ink); }
+.decks-list { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 18px; margin-top: 14px; }
+.client-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px 8px; }
+.client-head h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-dark); }
+.client-head a { font-size: 14px; font-weight: 500; color: var(--green); padding: 10px 0 10px 12px; margin: -10px 0; }
+.client-card { background: var(--tile); border-radius: 16px; overflow: hidden; }
+.deck-row { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; min-height: 64px; }
+.deck-row + .deck-row { border-top: 1px solid #262626; }
+.deck-link { flex: 1; min-width: 0; padding: 12px 0; }
+.deck-title { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.deck-line { display: block; font-size: 13px; color: var(--muted-dark); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck-row .share { background: #262626; }
+.deck-row .share svg { stroke: #fff; }
+.decks-status { padding: 24px 20px; color: var(--muted-dark); font-size: 15px; }

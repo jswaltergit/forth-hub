@@ -1,7 +1,7 @@
 // FORTH Hub: sign-in, the home screen, the activity feed and notifications.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const views = ['boot', 'signin', 'home'];
+  const views = ['boot', 'signin', 'home', 'decks'];
   const show = (name) => views.forEach((v) => { $(v).hidden = v !== name; });
 
   const api = async (path, opts = {}) => {
@@ -181,6 +181,74 @@
     if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
   }
 
+  // ---------- Presentations list ----------
+  function deckRow(title, line, href, shareUrl, shareLabel) {
+    const row = el('div', 'deck-row');
+    const a = el('a', 'deck-link');
+    a.href = href;
+    a.appendChild(el('span', 'deck-title', title));
+    if (line) a.appendChild(el('span', 'deck-line', line));
+    row.appendChild(a);
+    const b = el('button', 'share');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Share link: ${shareLabel}`);
+    b.appendChild(icon('share'));
+    b.addEventListener('click', () => share({ title: shareLabel, subtitle: shareLabel, share_url: shareUrl }));
+    row.appendChild(b);
+    return row;
+  }
+
+  async function loadDecks() {
+    const list = $('decks-list');
+    const status = $('decks-status');
+    if (!list.childElementCount) { status.hidden = false; status.textContent = 'Loading presentations…'; }
+    const res = await api('/api/presentations').catch(() => null);
+    if (!res || !res.ok) {
+      if (res && res.status === 401) { signedOut(); return; }
+      status.hidden = false;
+      status.textContent = (res && res.data.error) || 'Couldn’t load presentations.';
+      return;
+    }
+    status.hidden = true;
+    list.replaceChildren();
+    for (const c of res.data.clients) {
+      const section = el('section');
+      const head = el('div', 'client-head');
+      head.appendChild(el('h2', null, c.client));
+      if (c.hub) {
+        const hub = el('a', null, 'Client page');
+        hub.href = `/go/presentations?next=${encodeURIComponent('/' + c.hub.name + '/')}`;
+        head.appendChild(hub);
+      }
+      section.appendChild(head);
+      const card = el('div', 'client-card');
+      for (const d of c.decks) {
+        card.appendChild(deckRow(d.title, d.line, `/go/presentations?next=${encodeURIComponent('/' + d.folder + '/')}`, d.link, `${c.client} · ${d.title}`));
+      }
+      if (!c.decks.length && c.hub) card.appendChild(deckRow('Client page', '', `/go/presentations?next=${encodeURIComponent('/' + c.hub.name + '/')}`, c.hub.link, c.client));
+      section.appendChild(card);
+      list.appendChild(section);
+    }
+    if (!res.data.clients.length) { status.hidden = false; status.textContent = 'No presentations yet.'; }
+  }
+
+  function openDecks(push = true) {
+    if (push) history.pushState({ view: 'decks' }, '', '#presentations');
+    show('decks');
+    window.scrollTo(0, 0);
+    loadDecks();
+  }
+  function closeDecks() {
+    if (history.state && history.state.view === 'decks') history.back();
+    else { history.replaceState(null, '', '/'); show('home'); }
+  }
+  document.querySelector('.tile[data-source=presentations]').addEventListener('click', (e) => { e.preventDefault(); openDecks(); });
+  $('decks-back').addEventListener('click', closeDecks);
+  window.addEventListener('popstate', () => {
+    if (!user) return;
+    if (history.state && history.state.view === 'decks') openDecks(false); else show('home');
+  });
+
   // ---------- Notifications ----------
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const keyBytes = (b64) => {
@@ -267,6 +335,7 @@
     show('home');
     loadFeed();
     refreshNotifyCard().catch(() => {});
+    if (location.hash === '#presentations') openDecks(false);
   }
   function signedOut() {
     user = null;
