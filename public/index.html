@@ -100,7 +100,7 @@
     <div id="empty" class="empty" hidden>
       <p>Signed proposals, new feedback and published decks will show up here as they happen.</p>
     </div>
-    <p id="feed-error" class="feed-error" hidden>Couldn’t load activity. Pull down or reopen the app to try again.</p>
+    <p id="feed-error" class="feed-error" hidden>Couldn’t load activity. Pull down to try again.</p>
   </section>
 </div>
 
@@ -118,6 +118,12 @@
   <div id="decks-list" class="decks-list" aria-live="polite"></div>
   <p id="decks-status" class="decks-status" hidden></p>
 </div>
+
+<!-- Pull to refresh -->
+<div id="ptr" class="ptr" aria-hidden="true">
+  <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+</div>
+<p id="ptr-status" class="sr-only" role="status"></p>
 
 <!-- Account sheet -->
 <div id="account" class="sheet" role="dialog" aria-modal="true" aria-labelledby="account-name" hidden>

@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--ink); }
+html { background: var(--ink); overscroll-behavior-y: none; }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--ink); color: var(--paper);
   font-family: Safiro, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.4;
@@ -150,3 +150,13 @@ button { cursor: pointer; }
 .deck-row .share { background: #262626; }
 .deck-row .share svg { stroke: #fff; }
 .decks-status { padding: 24px 20px; color: var(--muted-dark); font-size: 15px; }
+
+/* Pull to refresh */
+body { overscroll-behavior-y: none; }
+.ptr { position: fixed; top: calc(var(--safe-top) + 8px); left: 50%; z-index: 15; width: 40px; height: 40px; margin-left: -20px; border-radius: 20px; background: #1c1c1c; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(-60px); pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.ptr svg { width: 20px; height: 20px; fill: none; stroke: var(--green); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ptr.is-settling { transition: transform .2s ease, opacity .2s ease; }
+.ptr.is-loading svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ptr.is-loading svg { animation-duration: 2s; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

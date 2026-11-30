@@ -161,12 +161,14 @@
     $('new-count').textContent = `${unseen} new`;
   }
 
-  let loading = false;
-  async function loadFeed() {
-    if (loading || !user) return;
-    loading = true;
+  let loading = null;
+  function loadFeed() {
+    if (!user) return Promise.resolve();
+    if (!loading) loading = fetchFeed().finally(() => { loading = null; });
+    return loading;
+  }
+  async function fetchFeed() {
     const res = await api('/api/feed').catch(() => null);
-    loading = false;
     if (!res || !res.ok) {
       if (res && res.status === 401) { signedOut(); return; }
       $('feed-error').hidden = false;
@@ -248,6 +250,51 @@
     if (!user) return;
     if (history.state && history.state.view === 'decks') openDecks(false); else show('home');
   });
+
+  // ---------- Pull to refresh ----------
+  // Home-screen web apps on iPhone have no pull-to-refresh of their own.
+  (() => {
+    const ind = $('ptr');
+    const THRESHOLD = 70, MAX = 110;
+    let startY = null, pull = 0, busy = false;
+    const active = () => user && (!$('home').hidden || !$('decks').hidden) && $('account').hidden;
+    const place = (y, settle) => {
+      ind.classList.toggle('is-settling', !!settle);
+      ind.style.transform = `translateY(${y - 60}px) rotate(${Math.min(pull / THRESHOLD, 1) * 270}deg)`;
+      ind.style.opacity = String(Math.min(y / THRESHOLD, 1));
+    };
+    document.addEventListener('touchstart', (e) => {
+      if (busy || !active() || window.scrollY > 0 || e.touches.length !== 1) { startY = null; return; }
+      startY = e.touches[0].clientY;
+      pull = 0;
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (startY == null) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy <= 0 || window.scrollY > 0) { pull = 0; place(0); return; }
+      pull = Math.min(MAX, dy * 0.5);
+      place(pull);
+    }, { passive: true });
+    document.addEventListener('touchend', async () => {
+      if (startY == null) return;
+      startY = null;
+      if (pull < THRESHOLD * 0.6) { pull = 0; place(0, true); return; }
+      busy = true;
+      place(56, true);
+      ind.classList.add('is-loading');
+      $('ptr-status').textContent = 'Refreshing';
+      await Promise.all([
+        !$('decks').hidden ? loadDecks() : loadFeed(),
+        new Promise((r) => setTimeout(r, 500)),
+      ]).catch(() => {});
+      greet(user.name);
+      ind.classList.remove('is-loading');
+      pull = 0;
+      place(0, true);
+      $('ptr-status').textContent = 'Updated';
+      busy = false;
+    });
+  })();
 
   // ---------- Notifications ----------
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
