@@ -23,4 +23,4 @@ SITE_URL = "https://hub.forth.agency"
 TEAM = "jeff@forth.agency:Jeff,chris@forth.agency:Chris"
 VAPID_SUBJECT = "mailto:jeff@forth.agency"
 # Tools that accept a sign-in pass from the Hub (the rest open normally).
-SSO_TOOLS = ""
+SSO_TOOLS = "proposals,presentations"
