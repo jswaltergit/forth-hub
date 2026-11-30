@@ -1,9 +1,8 @@
 // FORTH Hub service worker.
-// Keeps the app shell on the phone so it opens instantly, and fetches fresh
-// copies in the background. Nothing under /api is ever cached.
+// Keeps a copy of the app on the phone for when there's no connection. Nothing under /api is ever cached.
 // It also shows push notifications from the Hub.
 
-const CACHE = 'hub-v2';
+const CACHE = 'hub-v3';
 const SHELL = [
   '/', '/app.css', '/app.js', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png',
@@ -27,24 +26,16 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  // Pages: try the network first so updates show up, fall back to the copy on the phone.
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('/', copy)); return res; })
-        .catch(() => caches.match('/')),
-    );
-    return;
-  }
-
-  // Everything else: the copy on the phone straight away, refreshed in the background.
+  // Always try the network first, so an update shows up on the very next
+  // launch; the copy on the phone is only for when there's no connection.
+  const key = req.mode === 'navigate' ? '/' : req;
   e.respondWith(
-    caches.match(req).then((cached) => {
-      const fresh = fetch(req)
-        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
-        .catch(() => cached);
-      return cached || fresh;
-    }),
+    fetch(req)
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(key)),
   );
 });
 
