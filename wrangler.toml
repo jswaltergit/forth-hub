@@ -3,10 +3,22 @@ pages_build_output_dir = "public"
 compatibility_date = "2024-11-01"
 
 # Secrets (Cloudflare only, and local .dev.vars, never in the repo):
-#   HUB_USERS       jeff@forth.agency:a-long-password,chris@forth.agency:another-long-password
-#   SESSION_SECRET  any long random string (openssl rand -hex 32)
+#   HUB_USERS          jeff@forth.agency:a-long-password,chris@forth.agency:another-long-password
+#   SESSION_SECRET     any long random string (openssl rand -hex 32)
+#   HUB_EVENT_KEY      shared with the FORTH tools so the Hub trusts their events (openssl rand -hex 32)
+#   VAPID_PUBLIC_KEY   } push notification keys: npx web-push generate-vapid-keys
+#   VAPID_PRIVATE_KEY  }
+
+# Activity events, push subscriptions and what each person has seen.
+# Tables are created automatically on first use.
+[[d1_databases]]
+binding = "DB"
+database_name = "forth-hub"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
 
 [vars]
 SITE_URL = "https://hub.forth.agency"
 # First names for each user, shown in the greeting.
 TEAM = "jeff@forth.agency:Jeff,chris@forth.agency:Chris"
+VAPID_SUBJECT = "mailto:jeff@forth.agency"

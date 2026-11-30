@@ -1,4 +1,4 @@
-// FORTH Hub: sign-in and the home screen.
+// FORTH Hub: sign-in, the home screen, the activity feed and notifications.
 (() => {
   const $ = (id) => document.getElementById(id);
   const views = ['boot', 'signin', 'home'];
@@ -15,30 +15,237 @@
     return { ok: res.ok, status: res.status, data };
   };
 
-  // Greeting in FORTH's time zone.
-  const TZ = 'America/New_York';
-  function greet(name) {
-    const now = new Date();
-    const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: TZ }).format(now));
-    const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
-    $('greeting').textContent = `Good ${part}, ${name}.`;
-    $('today').textContent = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: TZ }).format(now);
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function toast(text) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.setAttribute('role', 'status');
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2400);
   }
 
-  // The "Add to Home Screen" tip: iPhone Safari only, not once installed, and
-  // not after it's been dismissed.
+  // ---------- Greeting, in FORTH's time zone ----------
+  const TZ = 'America/New_York';
+  const fmt = (opts, d = new Date()) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...opts }).format(d);
+  function greet(name) {
+    const hour = Number(fmt({ hour: 'numeric', hourCycle: 'h23' }));
+    const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+    $('greeting').textContent = `Good ${part}, ${name}.`;
+    $('today').textContent = fmt({ weekday: 'long', month: 'long', day: 'numeric' });
+  }
+
+  // "9:14 AM" today, "Yesterday", "Sat" this week, "Nov 21" before that.
+  function when(iso) {
+    const d = new Date(iso);
+    const day = (x) => fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }, x);
+    const today = new Date();
+    if (day(d) === day(today)) return fmt({ hour: 'numeric', minute: '2-digit' }, d);
+    if (day(d) === day(new Date(today.getTime() - 864e5))) return 'Yesterday';
+    if (today - d < 6 * 864e5) return fmt({ weekday: 'short' }, d);
+    return fmt({ month: 'short', day: 'numeric' }, d);
+  }
+
+  // ---------- Add to Home Screen tip ----------
   function installTip() {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     let dismissed = false;
     try { dismissed = localStorage.getItem('hub.installTip') === 'off'; } catch {}
-    $('install').hidden = standalone || !ios || dismissed;
+    $('install').hidden = standalone() || !isIOS || dismissed;
   }
   $('install-close').addEventListener('click', () => {
     $('install').hidden = true;
     try { localStorage.setItem('hub.installTip', 'off'); } catch {}
   });
 
+  // ---------- Activity feed ----------
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICONS = {
+    presentations: '<rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',
+    proposals: '<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4"/>',
+    feedback: '<path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
+    viewed: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    good: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    bad: '<path d="M6 6l12 12M18 6L6 18"/>',
+    share: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  };
+  const GOOD = new Set(['client_signed', 'completed']);
+  const BAD = new Set(['declined']);
+
+  function icon(name) {
+    // The markup is our own constant above, never data from the server.
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = ICONS[name];
+    return svg;
+  }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  async function share(ev) {
+    const data = { title: ev.title, text: ev.subtitle || ev.title, url: ev.share_url };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(ev.share_url);
+      toast('Link copied');
+    } catch (e) {
+      if (e && e.name !== 'AbortError') toast('Couldn’t share that link');
+    }
+  }
+
+  function renderFeed(events, lastSeenId) {
+    const list = $('feed');
+    list.replaceChildren();
+    for (const ev of events) {
+      const li = el('li', 'feed-item');
+      const kind = GOOD.has(ev.type) ? 'good' : BAD.has(ev.type) ? 'bad' : ev.type === 'viewed' ? 'viewed' : ev.source;
+      const ic = el('span', 'feed-icon' + (kind === 'good' ? ' is-good' : kind === 'bad' ? ' is-bad' : ''));
+      ic.appendChild(icon(ICONS[kind] ? kind : 'feedback'));
+      li.appendChild(ic);
+
+      const link = el('a', 'feed-link');
+      link.href = ev.url || '#';
+      const title = el('span', 'feed-title');
+      if (ev.id > lastSeenId) {
+        const dot = el('span', 'dot');
+        dot.setAttribute('aria-label', 'New');
+        title.appendChild(dot);
+      }
+      title.appendChild(document.createTextNode(ev.title));
+      link.appendChild(title);
+      link.appendChild(el('span', 'feed-sub', [ev.subtitle, when(ev.created_at)].filter(Boolean).join(' · ')));
+      li.appendChild(link);
+
+      if (ev.share_url) {
+        const b = el('button', 'share');
+        b.type = 'button';
+        b.setAttribute('aria-label', `Share link: ${ev.subtitle || ev.title}`);
+        b.appendChild(icon('share'));
+        b.addEventListener('click', () => share(ev));
+        li.appendChild(b);
+      }
+      list.appendChild(li);
+    }
+    $('empty').hidden = events.length > 0;
+  }
+
+  function renderCounts(counts, unseen) {
+    document.querySelectorAll('.tile[data-source]').forEach((tile) => {
+      const n = counts[tile.dataset.source] || 0;
+      const badge = tile.querySelector('.badge');
+      const sub = tile.querySelector('.tile-sub');
+      badge.hidden = !n;
+      badge.textContent = n > 99 ? '99+' : String(n);
+      sub.textContent = n ? `${n} new` : sub.dataset.default;
+      sub.classList.toggle('is-new', !!n);
+      tile.setAttribute('aria-label', `${tile.querySelector('.tile-name').textContent}${n ? `, ${n} new` : ''}`);
+    });
+    $('new-count').hidden = !unseen;
+    $('new-count').textContent = `${unseen} new`;
+  }
+
+  let loading = false;
+  async function loadFeed() {
+    if (loading || !user) return;
+    loading = true;
+    const res = await api('/api/feed').catch(() => null);
+    loading = false;
+    if (!res || !res.ok) {
+      if (res && res.status === 401) { signedOut(); return; }
+      $('feed-error').hidden = false;
+      return;
+    }
+    $('feed-error').hidden = true;
+    const { events, lastSeenId, counts, unseen } = res.data;
+    renderFeed(events, lastSeenId);
+    renderCounts(counts, unseen);
+    // What you've now seen stops counting as new next time (the dots stay for this visit).
+    if (events.length && events[0].id > lastSeenId) api('/api/seen', { method: 'POST', body: JSON.stringify({ id: events[0].id }) }).catch(() => {});
+    if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+  }
+
+  // ---------- Notifications ----------
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const keyBytes = (b64) => {
+    const s = b64.replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(s + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  };
+
+  async function currentSubscription() {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+
+  async function saveSubscription(sub) {
+    const res = await api('/api/push', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON() }) });
+    if (!res.ok) throw new Error(res.data.error || 'Couldn’t save this phone');
+  }
+
+  async function refreshNotifyCard() {
+    const card = $('notify');
+    const btn = $('notify-btn');
+    $('test-push').hidden = true;
+    // On iPhone, notifications only exist inside the Home Screen app.
+    if (!pushSupported() || (isIOS && !standalone())) { card.hidden = true; return; }
+    if (Notification.permission === 'denied') {
+      $('notify-title').textContent = 'Notifications are off';
+      $('notify-body').textContent = isIOS
+        ? 'Turn them on in iPhone Settings → Notifications → FORTH.'
+        : 'Allow notifications for this site in your browser settings.';
+      btn.hidden = true;
+      card.hidden = false;
+      return;
+    }
+    const sub = Notification.permission === 'granted' ? await currentSubscription().catch(() => null) : null;
+    if (sub) {
+      card.hidden = true;
+      $('test-push').hidden = false;
+      saveSubscription(sub).catch(() => {}); // keep the server's copy fresh
+      return;
+    }
+    $('notify-title').textContent = 'Get notified';
+    $('notify-body').textContent = 'Signed proposals and new feedback, straight to your lock screen.';
+    btn.hidden = false;
+    card.hidden = false;
+  }
+
+  $('notify-btn').addEventListener('click', async () => {
+    const btn = $('notify-btn');
+    btn.disabled = true;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') { await refreshNotifyCard(); return; }
+      const key = await api('/api/push');
+      if (!key.ok) throw new Error(key.data.error || 'Notifications aren’t set up yet.');
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription())
+        || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.data.publicKey) }));
+      await saveSubscription(sub);
+      toast('Notifications are on');
+    } catch (e) {
+      toast(e.message || 'Couldn’t turn on notifications');
+    } finally {
+      btn.disabled = false;
+      refreshNotifyCard();
+    }
+  });
+
+  $('test-push').addEventListener('click', async () => {
+    const status = $('test-push-status');
+    status.hidden = false;
+    status.textContent = 'Sending…';
+    const res = await api('/api/push/test', { method: 'POST' }).catch(() => null);
+    status.textContent = res && res.ok ? 'Sent. It should arrive in a few seconds.' : (res && res.data.error) || 'Couldn’t send it.';
+  });
+
+  // ---------- Signing in and out ----------
   let user = null;
   function enterHome(u) {
     user = u;
@@ -48,9 +255,16 @@
     $('account-email').textContent = user.email;
     installTip();
     show('home');
+    loadFeed();
+    refreshNotifyCard().catch(() => {});
+  }
+  function signedOut() {
+    user = null;
+    $('account').hidden = true;
+    $('feed').replaceChildren();
+    show('signin');
   }
 
-  // Sign in
   const form = $('signin-form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -80,30 +294,32 @@
 
   // Account sheet
   const sheet = $('account');
-  const openSheet = () => { sheet.hidden = false; $('signout').focus(); };
+  const openSheet = () => { $('test-push-status').hidden = true; sheet.hidden = false; $('signout').focus(); };
   const closeSheet = () => { sheet.hidden = true; $('account-btn').focus(); };
   $('account-btn').addEventListener('click', openSheet);
-  sheet.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeSheet));
+  sheet.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeSheet));
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
   $('signout').addEventListener('click', async () => {
     await api('/api/logout', { method: 'POST' }).catch(() => null);
-    sheet.hidden = true;
-    user = null;
-    show('signin');
+    signedOut();
   });
 
-  // Refresh the greeting when the app comes back to the front.
+  // Fresh greeting and activity whenever the app comes back to the front,
+  // and every minute while it's open.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && user && !$('home').hidden) greet(user.name);
+    if (document.visibilityState === 'visible' && user) { greet(user.name); loadFeed(); }
   });
+  setInterval(() => { if (document.visibilityState === 'visible' && user) loadFeed(); }, 60000);
+
+  // A notification arrived while the app is open.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'event') loadFeed(); });
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
 
   // Start
   (async () => {
     const res = await api('/api/me').catch(() => null);
     if (res && res.ok) enterHome(res.data); else show('signin');
   })();
-
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-  }
 })();

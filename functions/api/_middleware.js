@@ -1,7 +1,8 @@
 import { currentUser, json } from '../_lib/auth.js';
 
-// Every /api route needs a signed-in user, except signing in.
-const OPEN = new Set(['/api/login']);
+// Every /api route needs a signed-in user, except signing in and the tools'
+// event ingest (which checks its own key).
+const OPEN = new Set(['/api/login', '/api/ingest']);
 
 export async function onRequest(context) {
   const { request, env, data } = context;

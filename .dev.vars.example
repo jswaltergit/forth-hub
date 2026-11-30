@@ -1,3 +1,8 @@
 # Copy to .dev.vars for local development (it's gitignored).
 HUB_USERS=jeff@forth.agency:dev-password,chris@forth.agency:dev-password
 SESSION_SECRET=local-dev-secret-change-me
+HUB_EVENT_KEY=dev-event-key
+DEV_ALLOW_LOCALHOST=1
+# npx web-push generate-vapid-keys
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=

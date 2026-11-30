@@ -65,25 +65,42 @@
   </aside>
 
   <nav class="tiles" aria-label="Tools">
-    <a class="tile" href="https://present.forth.agency/">
+    <a class="tile" data-source="presentations" href="https://present.forth.agency/">
+      <span class="badge" hidden></span>
       <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>
-      <span><span class="tile-name">Present</span><span class="tile-sub">present.forth</span></span>
+      <span><span class="tile-name">Present</span><span class="tile-sub" data-default="present.forth">present.forth</span></span>
     </a>
-    <a class="tile" href="https://proposals.forth.agency/admin/">
+    <a class="tile" data-source="proposals" href="https://proposals.forth.agency/admin/">
+      <span class="badge" hidden></span>
       <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4"/></svg>
-      <span><span class="tile-name">Proposals</span><span class="tile-sub">proposals.forth</span></span>
+      <span><span class="tile-name">Proposals</span><span class="tile-sub" data-default="proposals.forth">proposals.forth</span></span>
     </a>
-    <a class="tile" href="https://feedback.forth.agency/">
+    <a class="tile" data-source="feedback" href="https://feedback.forth.agency/">
+      <span class="badge" hidden></span>
       <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/></svg>
-      <span><span class="tile-name">Feedback</span><span class="tile-sub">feedback.forth</span></span>
+      <span><span class="tile-name">Feedback</span><span class="tile-sub" data-default="feedback.forth">feedback.forth</span></span>
     </a>
   </nav>
 
   <section class="activity" aria-labelledby="activity-title">
-    <h2 id="activity-title">Activity</h2>
-    <div class="empty">
-      <p>Signed proposals, new feedback and published decks will show up here once each tool is connected to the Hub.</p>
+    <div class="activity-head">
+      <h2 id="activity-title">Activity</h2>
+      <span id="new-count" class="new-count" hidden></span>
     </div>
+
+    <div id="notify" class="notify" hidden>
+      <div class="notify-text">
+        <strong id="notify-title">Get notified</strong>
+        <span id="notify-body">Signed proposals and new feedback, straight to your lock screen.</span>
+      </div>
+      <button id="notify-btn" class="btn btn-small">Turn on</button>
+    </div>
+
+    <ul id="feed" class="feed" aria-live="polite"></ul>
+    <div id="empty" class="empty" hidden>
+      <p>Signed proposals, new feedback and published decks will show up here as they happen.</p>
+    </div>
+    <p id="feed-error" class="feed-error" hidden>Couldn’t load activity. Pull down or reopen the app to try again.</p>
   </section>
 </div>
 
@@ -93,6 +110,8 @@
   <div class="sheet-panel">
     <div id="account-name" class="sheet-name"></div>
     <div id="account-email" class="sheet-email"></div>
+    <button id="test-push" class="btn btn-ghost" hidden>Send a test notification</button>
+    <p id="test-push-status" class="sheet-status" role="status" hidden></p>
     <button id="signout" class="btn btn-ghost">Sign out</button>
     <button class="btn btn-plain" data-close>Cancel</button>
   </div>
