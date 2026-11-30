@@ -100,6 +100,16 @@
     }
   }
 
+  // Links into a FORTH tool go through the Hub, which signs you in on the way.
+  function viaHub(url) {
+    if (!url) return '#';
+    try {
+      const u = new URL(url);
+      const tool = Object.keys(user.tools || {}).find((k) => user.tools[k] === u.origin);
+      return tool ? `/go/${tool}?next=${encodeURIComponent(u.pathname + u.search + u.hash)}` : url;
+    } catch { return '#'; }
+  }
+
   function renderFeed(events, lastSeenId) {
     const list = $('feed');
     list.replaceChildren();
@@ -111,7 +121,7 @@
       li.appendChild(ic);
 
       const link = el('a', 'feed-link');
-      link.href = ev.url || '#';
+      link.href = viaHub(ev.url);
       const title = el('span', 'feed-title');
       if (ev.id > lastSeenId) {
         const dot = el('span', 'dot');

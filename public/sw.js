@@ -2,7 +2,7 @@
 // Keeps a copy of the app on the phone for when there's no connection. Nothing under /api is ever cached.
 // It also shows push notifications from the Hub.
 
-const CACHE = 'hub-v3';
+const CACHE = 'hub-v4';
 const SHELL = [
   '/', '/app.css', '/app.js', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png',
@@ -24,7 +24,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/go/')) return;
 
   // Always try the network first, so an update shows up on the very next
   // launch; the copy on the phone is only for when there's no connection.
