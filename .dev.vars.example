@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local development (it's gitignored).
+HUB_USERS=jeff@forth.agency:dev-password,chris@forth.agency:dev-password
+SESSION_SECRET=local-dev-secret-change-me
