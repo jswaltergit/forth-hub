@@ -19,9 +19,23 @@ const SQL = [
 export function db(env) {
   if (!env.DB) throw new Error('The DB binding is missing (see wrangler.toml).');
   if (!ready) {
-    ready = env.DB.batch(SQL.map((s) => env.DB.prepare(s))).catch((e) => { ready = null; throw e; });
+    ready = env.DB.batch(SQL.map((s) => env.DB.prepare(s)))
+      .then(() => addColumns(env.DB))
+      .catch((e) => { ready = null; throw e; });
   }
   return ready.then(() => env.DB);
+}
+
+// Columns added after the first release (migrations/0002_groups.sql).
+async function addColumns(DB) {
+  const { results } = await DB.prepare('PRAGMA table_info(events)').all();
+  const have = new Set(results.map((c) => c.name));
+  const add = [];
+  if (!have.has('group_key')) add.push('ALTER TABLE events ADD COLUMN group_key TEXT');
+  if (!have.has('count')) add.push('ALTER TABLE events ADD COLUMN count INTEGER NOT NULL DEFAULT 1');
+  if (!have.has('pushed_at')) add.push('ALTER TABLE events ADD COLUMN pushed_at TEXT');
+  add.push('CREATE INDEX IF NOT EXISTS idx_events_group ON events(group_key, id)');
+  await DB.batch(add.map((q) => DB.prepare(q)));
 }
 
 export const now = () => new Date().toISOString();

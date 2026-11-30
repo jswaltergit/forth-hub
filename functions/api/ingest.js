@@ -1,14 +1,21 @@
 // POST /api/ingest — the FORTH tools report events here.
 // Authorization: Bearer <HUB_EVENT_KEY>. The same secret is set on each tool.
 //
-// Body: { source, type, title, subtitle?, url?, share_url?, actor?, dedupe_key? }
+// Body: { source, type, title, subtitle?, url?, share_url?, actor?, dedupe_key?,
+//         group_key?, title_many?, subtitle_many?, url_many? }
 // An event whose dedupe_key was seen before is ignored (no second notification).
+// Events with the same group_key less than 15 minutes apart become one item
+// ("5 new comments", using title_many with {n}) and one notification, sent 20
+// seconds after the first so a quick burst arrives as one.
 
 import { db, now } from '../_lib/db.js';
 import { json } from '../_lib/auth.js';
 import { pushEvent } from '../_lib/notify.js';
 
 const SOURCES = new Set(['proposals', 'feedback', 'presentations']);
+const GROUP_MINUTES = 15;
+const GROUP_WAIT_MS = 20000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function keyMatches(env, given) {
   if (!env.HUB_EVENT_KEY || !given) return false;
@@ -54,13 +61,44 @@ export async function onRequestPost({ request, env, waitUntil }) {
   };
 
   const DB = await db(env);
+  const group = text(b.group_key, 200) || null;
+
+  if (group) {
+    const since = new Date(Date.now() - GROUP_MINUTES * 60000).toISOString();
+    const prev = await DB.prepare('SELECT * FROM events WHERE group_key = ? AND created_at > ? ORDER BY id DESC LIMIT 1').bind(group, since).first();
+    if (prev) {
+      // Fold into the group: the newest version moves to the top of the feed and counts as new again.
+      const n = (prev.count || 1) + 1;
+      const many = (t) => text(t, 140).replace('{n}', String(n));
+      const ins = await DB.prepare(
+        `INSERT INTO events (source, type, title, subtitle, url, share_url, actor, dedupe_key, created_at, group_key, count, pushed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`
+      ).bind(event.source, event.type, many(b.title_many) || event.title, text(b.subtitle_many, 200) || event.subtitle,
+        safeUrl(env, b.url_many) || event.url, event.share_url, event.actor, event.created_at, group, n, prev.pushed_at).run();
+      await DB.prepare('DELETE FROM events WHERE id = ?').bind(prev.id).run();
+      return json({ ok: true, id: ins.meta.last_row_id, grouped: n });
+    }
+  }
+
   const r = await DB.prepare(
-    `INSERT OR IGNORE INTO events (source, type, title, subtitle, url, share_url, actor, dedupe_key, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(event.source, event.type, event.title, event.subtitle, event.url, event.share_url, event.actor, event.dedupe_key, event.created_at).run();
+    `INSERT OR IGNORE INTO events (source, type, title, subtitle, url, share_url, actor, dedupe_key, created_at, group_key)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(event.source, event.type, event.title, event.subtitle, event.url, event.share_url, event.actor, event.dedupe_key, event.created_at, group).run();
 
   if (!r.meta.changes) return json({ ok: true, duplicate: true });
   event.id = r.meta.last_row_id;
-  waitUntil(pushEvent(env, DB, event).catch((e) => console.error(e)));
+
+  if (!group) {
+    waitUntil(pushEvent(env, DB, event).then(() => DB.prepare('UPDATE events SET pushed_at = ? WHERE id = ?').bind(now(), event.id).run()).catch((e) => console.error(e)));
+  } else {
+    // Wait briefly, then announce the group as it stands (it may have grown).
+    waitUntil((async () => {
+      await sleep(GROUP_WAIT_MS);
+      const latest = await DB.prepare('SELECT * FROM events WHERE group_key = ? ORDER BY id DESC LIMIT 1').bind(group).first();
+      if (!latest) return;
+      await pushEvent(env, DB, latest);
+      await DB.prepare('UPDATE events SET pushed_at = ? WHERE id = ?').bind(now(), latest.id).run();
+    })().catch((e) => console.error(e)));
+  }
   return json({ ok: true, id: event.id });
 }

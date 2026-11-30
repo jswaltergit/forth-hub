@@ -18,7 +18,7 @@ export async function pushEvent(env, DB, event, { onlyEmail = null } = {}) {
       title: event.title,
       body: event.subtitle || '',
       url: event.url || '/',
-      tag: event.id ? `event-${event.id}` : undefined,
+      tag: event.group_key ? `group-${event.group_key}` : event.id ? `event-${event.id}` : undefined,
       badge: badges[sub.email] || 0,
     };
     try {
