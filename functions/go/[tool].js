@@ -10,7 +10,9 @@ export async function onRequestGet({ request, env, params }) {
   const email = await currentUser(env, request);
 
   let location = tool.base + next;
-  if (email && env.HUB_EVENT_KEY) {
+  // Only tools that have been updated to accept a pass (SSO_TOOLS in wrangler.toml).
+  const ready = String(env.SSO_TOOLS || '').split(',').map((x) => x.trim()).includes(params.tool);
+  if (email && env.HUB_EVENT_KEY && ready) {
     const pass = await makePass(env, email, params.tool);
     location = `${tool.base}${tool.sso}?t=${encodeURIComponent(pass)}&next=${encodeURIComponent(next)}`;
   }
