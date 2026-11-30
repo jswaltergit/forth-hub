@@ -6,7 +6,7 @@ import { pushEvent } from '../../_lib/notify.js';
 export async function onRequestPost({ env, data }) {
   const DB = await db(env);
   const r = await pushEvent(env, DB, {
-    title: 'Notifications are on',
+    title: 'Notifications Are On',
     subtitle: `This is how Hub alerts will look on ${nameFor(env, data.email)}’s phone.`,
     url: '/',
   }, { onlyEmail: data.email });

@@ -218,7 +218,7 @@
       const head = el('div', 'client-head');
       head.appendChild(el('h2', null, c.client));
       if (c.hub) {
-        const hub = el('a', null, 'Client page');
+        const hub = el('a', null, 'Client Page');
         hub.href = `/go/presentations?next=${encodeURIComponent('/' + c.hub.name + '/')}`;
         head.appendChild(hub);
       }
@@ -227,7 +227,7 @@
       for (const d of c.decks) {
         card.appendChild(deckRow(d.title, d.line, `/go/presentations?next=${encodeURIComponent('/' + d.folder + '/')}`, d.link, `${c.client} · ${d.title}`));
       }
-      if (!c.decks.length && c.hub) card.appendChild(deckRow('Client page', '', `/go/presentations?next=${encodeURIComponent('/' + c.hub.name + '/')}`, c.hub.link, c.client));
+      if (!c.decks.length && c.hub) card.appendChild(deckRow('Client Page', '', `/go/presentations?next=${encodeURIComponent('/' + c.hub.name + '/')}`, c.hub.link, c.client));
       section.appendChild(card);
       list.appendChild(section);
     }
@@ -320,7 +320,7 @@
     // On iPhone, notifications only exist inside the Home Screen app.
     if (!pushSupported() || (isIOS && !standalone())) { card.hidden = true; return; }
     if (Notification.permission === 'denied') {
-      $('notify-title').textContent = 'Notifications are off';
+      $('notify-title').textContent = 'Notifications Are Off';
       $('notify-body').textContent = isIOS
         ? 'Turn them on in iPhone Settings → Notifications → FORTH.'
         : 'Allow notifications for this site in your browser settings.';
@@ -335,7 +335,7 @@
       saveSubscription(sub).catch(() => {}); // keep the server's copy fresh
       return;
     }
-    $('notify-title').textContent = 'Get notified';
+    $('notify-title').textContent = 'Get Notified';
     $('notify-body').textContent = 'Signed proposals and new feedback, straight to your lock screen.';
     btn.hidden = false;
     card.hidden = false;
@@ -405,10 +405,10 @@
     }
     const btn = form.querySelector('button');
     btn.disabled = true;
-    btn.textContent = 'Signing in…';
+    btn.textContent = 'Signing In…';
     const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ email, password }) }).catch(() => null);
     btn.disabled = false;
-    btn.textContent = 'Sign in';
+    btn.textContent = 'Sign In';
     if (res && res.ok) {
       form.password.value = '';
       enterHome(res.data);

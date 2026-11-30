@@ -2,7 +2,7 @@
 // Keeps a copy of the app on the phone for when there's no connection. Nothing under /api is ever cached.
 // It also shows push notifications from the Hub.
 
-const CACHE = 'hub-v6';
+const CACHE = 'hub-v7';
 const SHELL = [
   '/', '/app.css', '/app.js', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png',
