@@ -12,7 +12,7 @@ import { db, now } from '../_lib/db.js';
 import { json } from '../_lib/auth.js';
 import { pushEvent } from '../_lib/notify.js';
 
-const SOURCES = new Set(['proposals', 'feedback', 'presentations']);
+const SOURCES = new Set(['proposals', 'feedback', 'presentations', 'invoices']);
 const GROUP_MINUTES = 15;
 const GROUP_WAIT_MS = 20000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

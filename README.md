@@ -1,6 +1,6 @@
 # FORTH Hub
 
-FORTH's home on our iPhones for **Presentations**, **Proposals** and **Feedback**, at **hub.forth.agency**. It's a web app you add to the Home Screen (a PWA), for Jeff and Chris only, never clients.
+FORTH's home on our iPhones for **Presentations**, **Proposals**, **Feedback** and **Invoices**, at **hub.forth.agency**. It's a web app you add to the Home Screen (a PWA), for Jeff and Chris only, never clients.
 
 - **Now:** sign-in, and one tap into each tool.
 - **Next:** an activity feed and push notifications ("proposal signed", "new comments on QuietID staging"), sent by each tool to the Hub; per-person notification settings; share buttons for client links.

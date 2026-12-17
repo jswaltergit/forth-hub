@@ -65,12 +65,13 @@
     presentations: '<rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',
     proposals: '<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4"/>',
     feedback: '<path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
+    invoices: '<path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
     viewed: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
     good: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     bad: '<path d="M6 6l12 12M18 6L6 18"/>',
     share: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   };
-  const GOOD = new Set(['client_signed', 'completed']);
+  const GOOD = new Set(['client_signed', 'completed', 'paid']);
   const BAD = new Set(['declined']);
 
   function icon(name) {
@@ -336,7 +337,7 @@
       return;
     }
     $('notify-title').textContent = 'Get Notified';
-    $('notify-body').textContent = 'Signed proposals and new feedback, straight to your lock screen.';
+    $('notify-body').textContent = 'Signed proposals, paid invoices and new feedback, straight to your lock screen.';
     btn.hidden = false;
     card.hidden = false;
   }

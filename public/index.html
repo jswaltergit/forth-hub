@@ -80,6 +80,11 @@
       <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/></svg>
       <span><span class="tile-name">Feedback</span><span class="tile-sub" data-default="feedback.forth">feedback.forth</span></span>
     </a>
+    <a class="tile" data-source="invoices" href="/go/invoices">
+      <span class="badge" hidden></span>
+      <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      <span><span class="tile-name">Invoices</span><span class="tile-sub" data-default="invoices.forth">invoices.forth</span></span>
+    </a>
   </nav>
 
   <section class="activity" aria-labelledby="activity-title">
@@ -91,14 +96,14 @@
     <div id="notify" class="notify" hidden>
       <div class="notify-text">
         <strong id="notify-title">Get Notified</strong>
-        <span id="notify-body">Signed proposals and new feedback, straight to your lock screen.</span>
+        <span id="notify-body">Signed proposals, paid invoices and new feedback, straight to your lock screen.</span>
       </div>
       <button id="notify-btn" class="btn btn-small">Turn On</button>
     </div>
 
     <ul id="feed" class="feed" aria-live="polite"></ul>
     <div id="empty" class="empty" hidden>
-      <p>Signed proposals, new feedback and published decks will show up here as they happen.</p>
+      <p>Signed proposals, paid invoices, new feedback and published decks will show up here as they happen.</p>
     </div>
     <p id="feed-error" class="feed-error" hidden>Couldn’t load activity. Pull down to try again.</p>
   </section>
