@@ -19,6 +19,7 @@ export function tools(env) {
     proposals: { base: env.PROPOSALS_URL || 'https://proposals.forth.agency', sso: '/hub-sso', home: '/admin/' },
     feedback: { base: env.FEEDBACK_URL || 'https://feedback.forth.agency', sso: '/auth/hub', home: '/' },
     presentations: { base: env.PRESENT_URL || 'https://present.forth.agency', sso: '/_hub/sso', home: '/new' },
+    invoices: { base: env.INVOICES_URL || 'https://invoices.forth.agency', sso: '/hub-sso', home: '/admin/' },
   };
 }
 

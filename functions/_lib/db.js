@@ -45,7 +45,7 @@ export async function unseenCounts(DB, email) {
   const row = await DB.prepare('SELECT last_seen_id FROM seen WHERE email = ?').bind(email).first();
   const since = row ? row.last_seen_id : 0;
   const { results } = await DB.prepare('SELECT source, COUNT(*) AS n FROM events WHERE id > ? GROUP BY source').bind(since).all();
-  const counts = { proposals: 0, feedback: 0, presentations: 0 };
+  const counts = { proposals: 0, feedback: 0, presentations: 0, invoices: 0 };
   for (const r of results) counts[r.source] = r.n;
   return { since, counts, total: results.reduce((a, r) => a + r.n, 0) };
 }

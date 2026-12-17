@@ -1,6 +1,6 @@
 # forth-hub: notes for Claude
 
-FORTH Hub (hub.forth.agency): a PWA for Jeff and Chris that launches into Presentations, Proposals and Feedback, with an activity feed and push notifications planned. README.md explains the setup.
+FORTH Hub (hub.forth.agency): a PWA for Jeff and Chris that launches into Presentations, Proposals, Feedback and Invoices, with an activity feed and push notifications planned. README.md explains the setup.
 
 - Cloudflare Pages + Functions, no build step. Static app in `public/`, API in `functions/api/`. Deploys from `main` on push.
 - Only Jeff and Chris ever use it. Users come from the `HUB_USERS` secret; first names from `TEAM` in wrangler.toml. Every `/api` route except `/api/login` requires a session (`functions/api/_middleware.js`).
